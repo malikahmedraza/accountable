@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Accountable mockup 1: Classic pipeline</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="1-classic.css">
+<script src="shared/data.js"></script>
+<script src="shared/ui.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <main>
+    <div class="head">
+      <div><h1>Pipeline</h1><div class="muted" style="margin-top:4px">Drag a card to change its stage or its place in a column.</div></div>
+      <div class="figs" id="figs"></div>
+    </div>
+    <div class="toolbar">
+      <div class="search" id="search"></div>
+      <button class="btn ghost" id="filter"></button>
+      <span style="flex:1"></span>
+      <button class="btn" id="add"></button>
+    </div>
+    <div class="board" id="board"></div>
+  </main>
+</div>
+<script>
+const M = MOCK, I = UI.icon, $ = (id) => document.getElementById(id);
+$("side").innerHTML = `
+  <div class="brand"><span class="mark">A</span>Accountable</div>
+  <a class="nav">${I("dashboard")}Dashboard</a>
+  <a class="nav on">${I("pipeline")}Pipeline</a>
+  <a class="nav">${I("deals")}Deals</a>
+  <a class="nav">${I("contacts")}Contacts</a>
+  <a class="nav">${I("orgs")}Organizations</a>
+  <div class="foot"><b>Sample data</b>Reset any time with npm run seed</div>`;
+const t = M.totals;
+$("figs").innerHTML = [["Open deals", t.openCount], ["Open value", "US$" + t.openValue.toLocaleString("en-US")], ["Expected revenue", "US$" + Math.round(t.openExpected).toLocaleString("en-US")]]
+  .map(([l, v]) => `<div class="fig"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
+$("search").innerHTML = `${I("search")} Search deals`;
+$("filter").innerHTML = `${I("filter")} All organizations ${I("chevron")}`;
+$("add").innerHTML = `${I("plus")} Add deal`;
+
+const card = (d, extra = "") => `
+  <div class="card ${extra}">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><span class="nm">${d.name}</span>${d.late ? '<span class="badge late">Late</span>' : ""}</div>
+    <div class="org">${d.org}</div>
+    <div class="row"><span class="val">${M.money(d.value)}</span><span class="prob">${d.prob}%</span></div>
+    <div class="meta"><span style="display:flex;gap:5px;align-items:center;${d.late ? "color:#c41e48;font-weight:600" : ""}">${I("calendar", "icon")}<span class="mono">${M.shortDate(d.close)}</span></span></div>
+  </div>`;
+
+$("board").innerHTML = M.stages.map((s) => {
+  const st = M.stageStats[s.key];
+  const ds = M.deals.filter((d) => d.stage === s.key);
+  let cards = ds.map((d) => card(d)).join("");
+  // Show a drag in progress on the Proposal column.
+  if (s.key === "proposal") {
+    cards = card(ds[0]) + `<div class="slot"></div>` + card(ds[1], "drag") + card(ds[2]);
+  }
+  const closed = s.key === "won" || s.key === "lost";
+  return `<div class="col ${s.key}">
+    <div class="ch">
+      <div class="top"><span class="dot" style="background:${s.color}"></span>${s.name}<span class="cnt">${st.count}</span><span style="flex:1"></span><span class="muted">${I("more")}</span></div>
+      <div class="stats"><span>Value</span><b>${M.money(st.value)}</b></div>
+      ${closed ? "" : `<div class="stats" style="margin-top:2px"><span>Expected</span><b>${M.money(st.expected)}</b></div>`}
+    </div>
+    ${cards}
+    ${s.key === "won" ? '<div class="more">18 more this year</div>' : ""}
+    <div class="add">${I("plus")} Add deal</div>
+  </div>`;
+}).join("");
+</script>
+</body>
+</html>

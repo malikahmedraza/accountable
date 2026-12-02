@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Accountable mockup 1: Classic dashboard</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="1-classic.css">
+<script src="shared/data.js"></script>
+<script src="shared/ui.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <main>
+    <div class="head">
+      <div>
+        <h1>Dashboard</h1>
+        <div class="greet">Here's how sales are going this month.</div>
+      </div>
+      <div class="date" id="date"></div>
+    </div>
+    <section class="kpis" id="kpis"></section>
+    <section class="grid2">
+      <div class="panel">
+        <div class="ph"><h2>Revenue won</h2><span class="sub">Last 12 months · December so far shown dashed</span></div>
+        <div id="line"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><h2>Sales funnel</h2><span class="sub">Value at each stage or beyond</span></div>
+        <div class="funnel" id="funnel"></div>
+        <div class="fmeta">Lost deals are left out. Won is the last 12 months.</div>
+      </div>
+    </section>
+    <section class="grid2">
+      <div class="panel">
+        <div class="ph"><h2>Deals won and lost</h2>
+          <span class="sub" style="display:flex;gap:14px"><span><span class="dot" style="background:var(--sea-green)"></span> Won</span><span><span class="dot" style="background:var(--raspberry);opacity:.75"></span> Lost</span></span>
+        </div>
+        <div id="bars"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><h2>Open pipeline</h2><span class="sub" id="opencount"></span></div>
+        <div class="kpi"><div class="num" id="openv"></div></div>
+        <div class="split" id="split"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </section>
+    <section class="grid2">
+      <div class="panel">
+        <div class="ph"><h2>Follow-ups</h2>
+          <div class="tabs"><span class="tab on">All <span class="c">7</span></span><span class="tab">Overdue <span class="c">3</span></span><span class="tab">Upcoming <span class="c">4</span></span></div>
+        </div>
+        <div class="list" id="tasks"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><h2>Recent activity</h2><span class="sub">Across all records</span></div>
+        <div class="list" id="recent"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+const M = MOCK, I = UI.icon, $ = (id) => document.getElementById(id);
+$("side").innerHTML = `
+  <div class="brand"><span class="mark">A</span>Accountable</div>
+  <a class="nav on">${I("dashboard")}Dashboard</a>
+  <a class="nav">${I("pipeline")}Pipeline</a>
+  <a class="nav">${I("deals")}Deals</a>
+  <a class="nav">${I("contacts")}Contacts</a>
+  <a class="nav">${I("orgs")}Organizations</a>
+  <div class="foot"><b>Sample data</b>Reset any time with npm run seed</div>`;
+$("date").innerHTML = `${I("calendar")} Wednesday, 2 December 2026`;
+
+const t = M.totals;
+$("kpis").innerHTML = [
+  ["Revenue won this month", `<small>US$</small>${t.wonThisMonth.toLocaleString("en-US")}`, `November: ${M.money(t.wonLastMonth)}`],
+  ["Deals won this month", t.dealsWonThisMonth, `<span class="up">${I("up", "icon")} 22</span> in the last 12 months`],
+  ["Open pipeline", `<small>US$</small>${t.openValue.toLocaleString("en-US")}`, `${t.openCount} open deals, 3 late`],
+  ["Expected revenue", `<small>US$</small>${Math.round(t.openExpected).toLocaleString("en-US")}`, "Value times probability of close"],
+].map(([l, n, f]) => `<div class="panel kpi"><div class="label">${l}</div><div class="num">${n}</div><div class="foot">${f}</div></div>`).join("");
+document.querySelectorAll(".kpi .up .icon").forEach((e) => { e.style.width = "13px"; e.style.verticalAlign = "-2px"; });
+
+$("line").innerHTML = UI.line({ data: M.months.map((m) => ({ label: m.m, value: m.revenue })), w: 760, h: 260, fmt: (v) => (v ? "$" + v / 1000 + "k" : "$0") });
+$("bars").innerHTML = UI.bars({ data: M.months.map((m) => ({ label: m.m, a: m.won, b: m.lost })), w: 760, h: 220 });
+
+const fmax = M.funnel[0].value;
+$("funnel").innerHTML = M.funnel.map((f) => {
+  const s = M.stage(f.key);
+  return `<div class="frow"><span class="nm">${s.name}</span><div class="fbar" style="width:${Math.max(38, (f.value / fmax) * 100)}%;background:${s.color};color:${s.text}"><span>${M.moneyK(f.value)}</span><span style="opacity:.8">${f.count}</span></div></div>`;
+}).join("");
+
+$("opencount").textContent = `${t.openCount} deals across 4 stages`;
+$("openv").innerHTML = `<small>US$</small>${t.openValue.toLocaleString("en-US")}`;
+const openStages = M.stages.slice(0, 4);
+$("split").innerHTML = openStages.map((s) => `<div style="flex:${M.stageStats[s.key].value};background:${s.color}"></div>`).join("");
+$("legend").innerHTML = openStages.map((s) => {
+  const st = M.stageStats[s.key];
+  return `<div class="it"><span class="dot" style="background:${s.color}"></span><div><div class="n">${s.name} · ${Math.round((st.value / t.openValue) * 100)}%</div><div class="v">${M.money(st.value)}</div></div></div>`;
+}).join("");
+
+const typeColor = { call: "var(--cerulean)", email: "var(--marigold)", note: "var(--slate)" };
+const typeIco = (type, color) => `<span class="ico" style="background:${color};color:${type === "email" || type === "stage" ? "var(--ink)" : "#fff"}">${I(type)}</span>`;
+$("tasks").innerHTML =
+  `<div class="group">Overdue</div>` +
+  M.followUps.overdue.map((f) => `<div class="task"><span class="check"></span><div><div class="t">${f.text}</div><div class="s">${f.who} · ${f.on}</div></div><div class="when"><span class="badge overdue">${f.late}</span></div></div>`).join("") +
+  `<div class="group">Upcoming</div>` +
+  M.followUps.upcoming.map((f) => `<div class="task"><span class="check"></span><div><div class="t">${f.text}</div><div class="s">${f.who} · ${f.on}</div></div><div class="when muted">${f.due}</div></div>`).join("");
+
+$("recent").innerHTML = M.recent.map((r) => {
+  const color = r.type === "stage" ? M.stage(r.to).color : typeColor[r.type];
+  return `<div class="task">${typeIco(r.type, color)}<div><div class="t" style="font-weight:${r.type === "stage" ? 500 : 500}">${r.text}</div><div class="s">${r.when}</div></div></div>`;
+}).join("");
+</script>
+</body>
+</html>

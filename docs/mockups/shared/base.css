@@ -1,0 +1,51 @@
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap");
+
+:root {
+  --bg: #f0f4f5;
+  --panel: #ffffff;
+  --ink: #073b4c;
+  --ink-muted: rgba(7, 59, 76, 0.65);
+  --ink-faint: rgba(7, 59, 76, 0.45);
+  --line: rgba(7, 59, 76, 0.08);
+  --wash: rgba(7, 59, 76, 0.04);
+  --sea-green: #06d6a0;
+  --sea-green-ink: #03855f;
+  --sea-green-soft: rgba(6, 214, 160, 0.16);
+  --marigold: #ffc145;
+  --marigold-ink: #9a6b00;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+  --raspberry-soft: rgba(239, 71, 111, 0.12);
+  --slate: #6a8a94;
+  --sea-mist: #cdd8db;
+  --shadow: 0 1px 2px rgba(7, 59, 76, 0.06), 0 4px 16px rgba(7, 59, 76, 0.06);
+  --shadow-lift: 0 2px 4px rgba(7, 59, 76, 0.08), 0 12px 32px rgba(7, 59, 76, 0.16);
+  --sans: "Instrument Sans", system-ui, sans-serif;
+  --serif: "Instrument Serif", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-muted); }
+a { color: inherit; text-decoration: none; }
+svg text { font-family: var(--sans); }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 600; line-height: 1;
+  padding: 4px 8px; border-radius: 999px; white-space: nowrap;
+}
+.badge.late { background: var(--raspberry); color: #fff; }
+.badge.overdue { background: var(--raspberry-soft); color: #b8193f; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.icon { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.check { display: inline-block; vertical-align: middle; width: 16px; height: 16px; border-radius: 5px; background: var(--wash); box-shadow: inset 0 0 0 1.5px rgba(7, 59, 76, 0.3); flex: none; }

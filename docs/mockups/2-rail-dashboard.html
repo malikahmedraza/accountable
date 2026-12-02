@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Accountable mockup 2: Midnight rail dashboard</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="2-rail.css">
+<script src="shared/data.js"></script>
+<script src="shared/ui.js"></script>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" id="rail"></nav>
+  <main>
+    <div class="top" id="top"></div>
+    <div class="content">
+      <section class="hero">
+        <div>
+          <div class="greet">Here's how sales are going this month.</div>
+          <div class="big" id="big"></div>
+          <div class="minis" id="minis"></div>
+        </div>
+        <div class="chart">
+          <div class="ph"><h2>Revenue won, last 12 months</h2><div class="seg"><span class="on">Revenue</span><span>Deals</span></div></div>
+          <div id="line"></div>
+        </div>
+      </section>
+
+      <section class="row3">
+        <div class="panel">
+          <div class="ph"><h2>Sales funnel</h2><span class="sub">Value at each stage or beyond</span></div>
+          <div class="vfun" id="vfun"></div>
+          <div class="conv" id="conv"></div>
+        </div>
+        <div class="panel">
+          <div class="ph"><h2>Deals won and lost</h2>
+            <span class="sub" style="display:flex;gap:12px"><span><span class="dot" style="background:var(--sea-green)"></span> Won</span><span><span class="dot" style="background:var(--raspberry);opacity:.75"></span> Lost</span></span>
+          </div>
+          <div id="bars"></div>
+        </div>
+        <div class="panel">
+          <div class="ph"><h2>Open pipeline</h2><span class="sub">By stage</span></div>
+          <div class="donut" id="donut"></div>
+        </div>
+      </section>
+
+      <section class="row2">
+        <div class="panel">
+          <div class="ph"><h2>Follow-ups</h2><span class="sub"><span class="badge overdue">3 overdue</span>&nbsp; 4 due in the next 14 days</span></div>
+          <table class="fu" id="fu"></table>
+        </div>
+        <div class="panel">
+          <div class="ph"><h2>Recent activity</h2><span class="sub">Across all records</span></div>
+          <div class="tl" id="tl"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<script>
+const M = MOCK, I = UI.icon, $ = (id) => document.getElementById(id), t = M.totals;
+const navs = [["dashboard", "Home"], ["pipeline", "Pipeline"], ["deals", "Deals"], ["contacts", "Contacts"], ["orgs", "Orgs"]];
+$("rail").innerHTML = `<div class="mark">A</div>` + navs.map(([k, l], i) => `<a class="${i === 0 ? "on" : ""}">${I(k)}${l}</a>`).join("") + `<div class="me">JS</div>`;
+$("top").innerHTML = `<div><h1>Dashboard</h1><div class="crumb">Wednesday, 2 December 2026</div></div>
+  <div class="search">${I("search")} Search everything <kbd>Ctrl K</kbd></div>
+  <div class="iconbtn">${I("bell")}<i></i></div>
+  <button class="btn">${I("plus")} Log activity</button>`;
+
+$("big").innerHTML = `<div class="l">Revenue won this month</div><div class="v"><small>US$</small>${t.wonThisMonth.toLocaleString("en-US")}</div><div class="f">1 deal so far · November: ${M.money(t.wonLastMonth)}</div>`;
+$("minis").innerHTML = [["Open pipeline", M.moneyK(t.openValue)], ["Expected revenue", M.moneyK(t.openExpected)], ["Open deals, 3 late", t.openCount], ["Won, 12 months", M.moneyK(t.wonValueYear)]]
+  .map(([l, v]) => `<div class="mini"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
+
+$("line").innerHTML = UI.line({
+  data: M.months.map((m) => ({ label: m.m, value: m.revenue })), w: 900, h: 270,
+  color: "#06D6A0", stroke: "#06D6A0", labelColor: "rgba(205,216,219,0.7)", gridColor: "rgba(205,216,219,0.1)",
+  tip: "#0E5168", fmt: (v) => (v ? "$" + v / 1000 + "k" : "$0"), id: "hero",
+});
+$("bars").innerHTML = UI.bars({ data: M.months.map((m) => ({ label: m.m[0], a: m.won, b: m.lost })), w: 420, h: 236 });
+
+const fmax = M.funnel[0].value;
+$("vfun").innerHTML = M.funnel.map((f) => {
+  const s = M.stage(f.key);
+  return `<div class="c"><div class="b" style="height:${(f.value / fmax) * 82}%;background:${s.color};color:${s.text}">${M.moneyK(f.value)}</div><div class="n">${s.name}</div></div>`;
+}).join("");
+$("conv").innerHTML = M.funnel.map((f, i) => `<span>${i ? Math.round((f.value / M.funnel[i - 1].value) * 100) + "% kept" : f.count + " deals"}</span>`).join("");
+
+// Donut of open value by stage.
+const open = M.stages.slice(0, 4), r = 62, C = 2 * Math.PI * r, gap = 4;
+let off = 0, arcs = "";
+open.forEach((s) => {
+  const len = (M.stageStats[s.key].value / t.openValue) * C;
+  arcs += `<circle r="${r}" cx="80" cy="80" fill="none" stroke="${s.color}" stroke-width="22" stroke-dasharray="${len - gap} ${C - len + gap}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"/>`;
+  off += len;
+});
+$("donut").innerHTML = `<svg viewBox="0 0 160 160" width="168" height="168">${arcs}
+  <text x="80" y="74" text-anchor="middle" font-size="11" fill="rgba(7,59,76,.65)">Open value</text>
+  <text x="80" y="94" text-anchor="middle" font-size="17" font-weight="600" fill="#073B4C" style="font-family:var(--mono)">${M.moneyK(t.openValue)}</text></svg>
+  <div class="lg">${open.map((s) => `<div class="it"><span class="dot" style="background:${s.color}"></span><span>${s.name}</span><b>${M.moneyK(M.stageStats[s.key].value)}</b></div>`).join("")}
+  <div class="it" style="margin-top:6px"><span></span><span class="sub">Expected</span><b>${M.moneyK(t.openExpected)}</b></div></div>`;
+
+const all = [...M.followUps.overdue.map((f) => ({ ...f, over: true })), ...M.followUps.upcoming];
+$("fu").innerHTML = all.map((f) => `<tr>
+  <td style="width:28px"><span class="check"></span></td>
+  <td><div class="t">${f.text}</div><div class="s">${f.who}</div></td>
+  <td><span class="chip">${I("deals")}${f.on}</span></td>
+  <td><span class="chip">${I(f.type)}${f.type === "call" ? "Call" : "Email"}</span></td>
+  <td style="text-align:right"><span class="due ${f.over ? "over" : ""}">${f.over ? f.late : f.due}</span></td></tr>`).join("");
+
+const typeColor = { call: "var(--cerulean)", email: "var(--marigold)", note: "var(--slate)" };
+$("tl").innerHTML = M.recent.map((r) => {
+  if (r.type === "stage") {
+    const a = M.stage(r.from), b = M.stage(r.to);
+    const name = r.text.split(" moved")[0];
+    return `<div class="e"><span class="ico" style="background:${b.color};color:var(--ink)">${I("stage")}</span><div><div class="t">${name} <span class="sb" style="background:${a.color};color:${a.text}">${a.name}</span> → <span class="sb" style="background:${b.color};color:${b.text}">${b.name}</span></div><div class="w">${r.when}</div></div></div>`;
+  }
+  return `<div class="e"><span class="ico" style="background:${typeColor[r.type]};color:${r.type === "email" ? "var(--ink)" : "#fff"}">${I(r.type)}</span><div><div class="t">${r.text}</div><div class="w">${r.when}</div></div></div>`;
+}).join("");
+</script>
+</body>
+</html>
